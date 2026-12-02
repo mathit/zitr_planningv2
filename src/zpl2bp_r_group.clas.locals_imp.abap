@@ -310,11 +310,21 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
         ENDLOOP.
       ENDLOOP.
 
+      " Meldingen kort houden: een tekstmelding toont maximaal 50 tekens
       APPEND VALUE #( %tky = ls_group-%tky
                       %msg = new_message_with_text(
                                severity = if_abap_behv_message=>severity-success
-                               text     = |Planning gegenereerd: { lv_created_blocks } blokken en { lv_created_items } lessen aangemaakt, | &&
-                                          |{ lv_updated_items } lessen bijgewerkt, { lv_kept_items } handmatige of vastgezette lessen ongemoeid gelaten.| ) )
+                               text     = |Aangemaakt: { lv_created_blocks } blokken, { lv_created_items } lessen| ) )
+        TO reported-traineegroup.
+      APPEND VALUE #( %tky = ls_group-%tky
+                      %msg = new_message_with_text(
+                               severity = if_abap_behv_message=>severity-success
+                               text     = |Bijgewerkt: { lv_updated_items } lessen| ) )
+        TO reported-traineegroup.
+      APPEND VALUE #( %tky = ls_group-%tky
+                      %msg = new_message_with_text(
+                               severity = if_abap_behv_message=>severity-success
+                               text     = |Ongemoeid (handmatig/vast): { lv_kept_items } lessen| ) )
         TO reported-traineegroup.
     ENDLOOP.
 
