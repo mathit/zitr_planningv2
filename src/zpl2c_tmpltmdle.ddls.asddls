@@ -14,7 +14,6 @@ define view entity ZPL2C_TMPLTMDLE
   Sequence,
   Track,
   DurationDays,
-  AnchorDay,
   PrerequisiteModuleUUID,
   IsSwappable,
   _TemplateItem : redirected to composition child ZPL2C_TMPLTITEM,

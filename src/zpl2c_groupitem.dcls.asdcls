@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZPL2C_GROUPITEM'
+@MappingRole: true
+define role ZPL2C_GROUPITEM {
+  grant select on ZPL2C_GROUPITEM
+  where INHERITING CONDITIONS FROM ENTITY ZPL2R_GROUPITEM REPLACING { ROOT WITH _BaseEntity };
+}

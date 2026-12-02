@@ -41,11 +41,54 @@ authorization master( global )
     Email = email;
     IsExternal = is_external;
     IsActive = is_active;
+    MaxHoursPerWeek = max_hours_per_week;
+    WorksMonday = works_monday;
+    WorksTuesday = works_tuesday;
+    WorksWednesday = works_wednesday;
+    WorksThursday = works_thursday;
+    WorksFriday = works_friday;
     LocalCreatedBy = local_created_by;
     LocalCreatedAt = local_created_at;
     LocalLastChangedBy = local_last_changed_by;
     LocalLastChangedAt = local_last_changed_at;
     LastChangedAt = last_changed_at;
   }
+
+  association _Leave { create; with draft; }
+
+}
+
+define behavior for ZPL2R_TEACHERLEAVE alias TeacherLeave
+persistent table ZPL2TEACHERLEAVE
+extensible
+draft table ZPL2TCHRLEAVE_D
+etag dependent by _Teacher
+lock dependent by _Teacher
+authorization dependent by _Teacher
+{
+  field ( readonly )
+   UUID,
+   ParentUUID;
+
+  field ( numbering : managed )
+   UUID;
+
+  field ( mandatory )
+   DateFrom,
+   DateTo;
+
+  update;
+  delete;
+
+  mapping for ZPL2TEACHERLEAVE corresponding extensible
+  {
+    UUID = uuid;
+    ParentUUID = parent_uuid;
+    DateFrom = date_from;
+    DateTo = date_to;
+    Description = description;
+  }
+
+  association _Teacher { with draft; }
 
 }

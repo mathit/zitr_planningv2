@@ -1,0 +1,11 @@
+{
+  "BASEINFO": {
+    "FROM": [
+      "ZPL2GROUPITEM"
+    ],
+    "ASSOCIATED": [
+      "ZPL2R_GROUP",
+      "ZPL2R_GROUPBLOCK"
+    ]
+  }
+}

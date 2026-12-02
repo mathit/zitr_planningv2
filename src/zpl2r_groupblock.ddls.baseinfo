@@ -4,7 +4,8 @@
       "ZPL2GROUPBLOCK"
     ],
     "ASSOCIATED": [
-      "ZPL2R_GROUP"
+      "ZPL2R_GROUP",
+      "ZPL2R_GROUPITEM"
     ]
   }
 }

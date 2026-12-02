@@ -76,7 +76,6 @@ authorization dependent by _Template
     Sequence = sequence;
     Track = track;
     DurationDays = duration_days;
-    AnchorDay = anchor_day;
     PrerequisiteModuleUUID = prerequisite_module_uuid;
     IsSwappable = is_swappable;
   }

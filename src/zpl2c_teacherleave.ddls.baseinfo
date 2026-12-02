@@ -1,0 +1,15 @@
+{
+  "BASEINFO": {
+    "FROM": [
+      "ZPL2R_TEACHERLEAVE"
+    ],
+    "ASSOCIATED": [
+      "ZPL2C_TEACHER",
+      "ZPL2R_TEACHER",
+      "ZPL2R_TEACHERLEAVE"
+    ],
+    "BASE": [
+      "ZPL2R_TEACHERLEAVE"
+    ]
+  }
+}

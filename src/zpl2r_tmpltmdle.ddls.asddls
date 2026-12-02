@@ -12,7 +12,6 @@ define view entity ZPL2R_TMPLTMDLE
   sequence as Sequence,
   track as Track,
   duration_days as DurationDays,
-  anchor_day as AnchorDay,
   prerequisite_module_uuid as PrerequisiteModuleUUID,
   is_swappable as IsSwappable,
   _TemplateItem,

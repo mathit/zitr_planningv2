@@ -15,7 +15,6 @@ define root view entity ZPL2C_GROUP
   GroupNumber,
   TemplateUUID,
   StartDate,
-  LessonStartTime,
   CoachSAPUUID,
   CoachSoftSkillsUUID,
   TraineeCount,

@@ -28,10 +28,6 @@ annotate view ZPL2C_GROUP with
   @UI.lineItem: [ { position: 40, label: 'Startdatum' } ]
   StartDate;
 
-  @EndUserText.label: 'Starttijd lessen'
-  @UI.identification: [ { position: 50, label: 'Starttijd lessen' } ]
-  LessonStartTime;
-
   @EndUserText.label: 'Coach SAP'
   @UI.identification: [ { position: 60, label: 'Coach SAP' } ]
   CoachSAPUUID;

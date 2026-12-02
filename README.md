@@ -12,7 +12,7 @@ basis van OData V4.
 
 | Entiteit   | Gegevens                                                              | Fiori-service         |
 |------------|-----------------------------------------------------------------------|-----------------------|
-| Docent     | Afkorting, volledige naam, vakgebied, e-mail, extern ja/nee, actief   | `ZPL2UI_TEACHER_O4`   |
+| Docent     | Afkorting, volledige naam, vakgebied, e-mail, extern ja/nee, actief, max. lesuren per week, vaste werkdagen; verlof als onderliggende tabel | `ZPL2UI_TEACHER_O4`   |
 | Lokaal     | Naam, capaciteit, e-mailadres van het lokaal, actief                  | `ZPL2UI_ROOM_O4`      |
 | Feestdag   | Datum en omschrijving                                                 | `ZPL2UI_HOLIDAY_O4`   |
 
@@ -24,7 +24,7 @@ Een template beschrijft de standaardopbouw van een opleidingstraject en bestaat 
 | Niveau                  | Entiteit (CDS)        | Tabel               | Gegevens                                                                                   |
 |-------------------------|-----------------------|---------------------|--------------------------------------------------------------------------------------------|
 | Template (root)         | `ZPL2R_TEMPLATE000`   | `ZPL2TEMPLATE000`   | Naam, omschrijving, actief                                                                 |
-| Module                  | `ZPL2R_TMPLTMDLE`     | `ZPL2TMPLTMDLE000`  | Modulenaam, volgorde, track, duur in dagen, ankerdag, voorgaande module, uitwisselbaar ja/nee |
+| Module                  | `ZPL2R_TMPLTMDLE`     | `ZPL2TMPLTMDLE000`  | Modulenaam, volgorde, track, duur in dagen, voorgaande module, uitwisselbaar ja/nee |
 | Onderdeel (item)        | `ZPL2R_TMPLTITEM`     | `ZPL2TMPLTITEM000`  | Titel, dag-offset, tijd van/tot, type, locatie, hoofddocent, type lokaal                   |
 | Docent per onderdeel    | `ZPL2R_TMPLTTMTCHER`  | `ZPL2TMPLTTMTCHER`  | Docent die (naast de hoofddocent) aan het onderdeel is gekoppeld                           |
 
@@ -34,12 +34,13 @@ dezelfde draft, lock en autorisatie als het template.
 ### Groepen
 
 Een groep is een concrete lichting trainees die een traject volgt op basis van een template
-(service `ZPL2UI_GROUP_O4`). De groep bestaat uit twee niveaus:
+(service `ZPL2UI_GROUP_O4`). De groep bestaat uit drie niveaus:
 
 | Niveau          | Entiteit (CDS)       | Tabel              | Gegevens                                                                                                  |
 |-----------------|----------------------|--------------------|-----------------------------------------------------------------------------------------------------------|
-| Groep (root)    | `ZPL2R_GROUP`        | `ZPL2GROUP`        | Groepsnummer, gebruikt template, startdatum, begintijd lessen, SAP-coach, soft-skills-coach, aantal trainees, status, notities |
-| Groepblok       | `ZPL2R_GROUPBLOCK`   | `ZPL2GROUPBLOCK`   | Bijbehorende template-module, bloknaam, track, volgorde, startdatum, duur in dagen, hoofddocent, handmatig ja/nee |
+| Groep (root)    | `ZPL2R_GROUP`        | `ZPL2GROUP`        | Groepsnummer, gebruikt template, startdatum, SAP-coach, soft-skills-coach, aantal trainees, status, notities |
+| Groepblok       | `ZPL2R_GROUPBLOCK`   | `ZPL2GROUPBLOCK`   | Bijbehorende template-module, bloknaam, track, volgorde, startdatum, duur in dagen, hoofddocent, gekoppelde groep, handmatig ja/nee |
+| Groepsles       | `ZPL2R_GROUPITEM`    | `ZPL2GROUPITEM`    | Sjabloononderdeel (optioneel), titel, type, datum, tijd van/tot, docent, lokaal, handmatig ja/nee, vastgezet ja/nee |
 
 Groepsnummer en startdatum zijn verplicht. Groepblokken worden binnen de groep aangemaakt
 (compositie) en vallen onder dezelfde draft, lock en autorisatie als de groep.
@@ -65,7 +66,8 @@ Per business object (`TEACHER`, `ROOM`, `HOLIDAY`, `TEMPLATE000`, `GROUP`) volgt
 Child-entiteiten met eigen tabellen (incl. drafttabel), views en projecties:
 - Template: `ZPL2R_/ZPL2C_TMPLTMDLE` (modules), `ZPL2R_/ZPL2C_TMPLTITEM` (onderdelen) en
   `ZPL2R_/ZPL2C_TMPLTTMTCHER` (docenten per onderdeel)
-- Groep: `ZPL2R_/ZPL2C_GROUPBLOCK` (groepblokken)
+- Groep: `ZPL2R_/ZPL2C_GROUPBLOCK` (groepblokken) en `ZPL2R_/ZPL2C_GROUPITEM` (lessen per groepblok)
+- Docent: `ZPL2R_/ZPL2C_TEACHERLEAVE` (verlof)
 
 ## Installatie
 

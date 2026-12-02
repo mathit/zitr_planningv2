@@ -1,0 +1,32 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Verlof',
+  typeNamePlural: 'Verlof',
+  title: { type: #STANDARD, value: 'Description' }
+}
+@UI.presentationVariant: [ { sortOrder: [ { by: 'DateFrom', direction: #DESC } ] } ]
+annotate view ZPL2C_TEACHERLEAVE with
+{
+  @UI.facet: [ { id: 'GeneralInfo', purpose: #STANDARD, type: #IDENTIFICATION_REFERENCE, label: 'Algemeen', position: 10 } ]
+  @UI.hidden: true
+  UUID;
+
+  @UI.hidden: true
+  ParentUUID;
+
+  @EndUserText.label: 'Van'
+  @UI.identification: [ { position: 10, label: 'Van' } ]
+  @UI.lineItem: [ { position: 10, label: 'Van' } ]
+  DateFrom;
+
+  @EndUserText.label: 'Tot en met'
+  @UI.identification: [ { position: 20, label: 'Tot en met' } ]
+  @UI.lineItem: [ { position: 20, label: 'Tot en met' } ]
+  DateTo;
+
+  @EndUserText.label: 'Omschrijving'
+  @UI.identification: [ { position: 30, label: 'Omschrijving' } ]
+  @UI.lineItem: [ { position: 30, label: 'Omschrijving' } ]
+  Description;
+
+}

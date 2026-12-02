@@ -20,6 +20,12 @@ define root view entity ZPL2C_TEACHER
   Email,
   IsExternal,
   IsActive,
+  MaxHoursPerWeek,
+  WorksMonday,
+  WorksTuesday,
+  WorksWednesday,
+  WorksThursday,
+  WorksFriday,
   @Semantics: {
     User.Createdby: true
   }
@@ -40,5 +46,6 @@ define root view entity ZPL2C_TEACHER
     Systemdatetime.Lastchangedat: true
   }
   LastChangedAt,
+  _Leave : redirected to composition child ZPL2C_TEACHERLEAVE,
   _BaseEntity
 }

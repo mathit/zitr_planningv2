@@ -307,7 +307,6 @@ CLASS zpl2cl_template_import IMPLEMENTATION.
                       Sequence     = to_int( ls_module-sequence )
                       Track        = ls_module-track
                       DurationDays = to_int( ls_module-duration_days )
-                      AnchorDay    = to_int( ls_module-anchor_day )
                       IsSwappable  = to_bool( ls_module-is_swappable ) ) TO <ls_module_cba>-%target.
     ENDLOOP.
 
@@ -351,7 +350,7 @@ CLASS zpl2cl_template_import IMPLEMENTATION.
       ENTITY Template
         CREATE FIELDS ( TemplateName Description IsActive ) WITH lt_template
         CREATE BY \_TemplateModule
-          FIELDS ( ModuleName Sequence Track DurationDays AnchorDay IsSwappable ) WITH lt_module
+          FIELDS ( ModuleName Sequence Track DurationDays IsSwappable ) WITH lt_module
       ENTITY TemplateModule
         CREATE BY \_TemplateItem
           FIELDS ( Title DayOffset TimeFrom TimeTo ItemType Location LeadTeacherUUID RoomType ) WITH lt_item

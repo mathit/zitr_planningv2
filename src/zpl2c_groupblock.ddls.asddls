@@ -15,7 +15,9 @@ define view entity ZPL2C_GROUPBLOCK
   StartDate,
   DurationDays,
   LeadTeacherUUID,
+  LinkedGroupUUID,
   IsManual,
+  _GroupItem : redirected to composition child ZPL2C_GROUPITEM,
   _Group : redirected to parent ZPL2C_GROUP,
   _BaseEntity
 }

@@ -11,7 +11,6 @@ define root view entity ZPL2R_GROUP
   group_number as GroupNumber,
   template_uuid as TemplateUUID,
   start_date as StartDate,
-  lesson_start_time as LessonStartTime,
   coach_sap_uuid as CoachSAPUUID,
   coach_soft_skills_uuid as CoachSoftSkillsUUID,
   trainee_count as TraineeCount,

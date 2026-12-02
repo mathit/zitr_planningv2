@@ -8,4 +8,5 @@
 }
 define service ZPL2UI_TEACHER_O4 provider contracts odata_v4_ui {
   expose ZPL2C_TEACHER as Teacher;
+  expose ZPL2C_TEACHERLEAVE as TeacherLeave;
 }

@@ -41,7 +41,6 @@ authorization master( global )
     GroupNumber = group_number;
     TemplateUUID = template_uuid;
     StartDate = start_date;
-    LessonStartTime = lesson_start_time;
     CoachSAPUUID = coach_sap_uuid;
     CoachSoftSkillsUUID = coach_soft_skills_uuid;
     TraineeCount = trainee_count;
@@ -87,9 +86,52 @@ authorization dependent by _Group
     StartDate = start_date;
     DurationDays = duration_days;
     LeadTeacherUUID = lead_teacher_uuid;
+    LinkedGroupUUID = linked_group_uuid;
     IsManual = is_manual;
   }
 
   association _Group { with draft; }
+  association _GroupItem { create; with draft; }
+
+}
+
+define behavior for ZPL2R_GROUPITEM alias GroupItem
+persistent table ZPL2GROUPITEM
+extensible
+draft table ZPL2GROUPITEM_D
+etag dependent by _Group
+lock dependent by _Group
+authorization dependent by _Group
+{
+  field ( readonly )
+   UUID,
+   ParentUUID,
+   RootUUID;
+
+  field ( numbering : managed )
+   UUID;
+
+  update;
+  delete;
+
+  mapping for ZPL2GROUPITEM corresponding extensible
+  {
+    UUID = uuid;
+    ParentUUID = parent_uuid;
+    RootUUID = root_uuid;
+    TemplateItemUUID = template_item_uuid;
+    Title = title;
+    ItemType = item_type;
+    LessonDate = lesson_date;
+    TimeFrom = time_from;
+    TimeTo = time_to;
+    TeacherUUID = teacher_uuid;
+    RoomUUID = room_uuid;
+    IsManual = is_manual;
+    IsFixed = is_fixed;
+  }
+
+  association _Group { with draft; }
+  association _GroupBlock { with draft; }
 
 }

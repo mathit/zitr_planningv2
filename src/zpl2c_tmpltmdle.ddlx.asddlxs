@@ -104,20 +104,6 @@ annotate view ZPL2C_TMPLTMDLE with
   } ]
   DurationDays;
   
-  @EndUserText.label: 'AnchorDay'
-  @UI.identification: [ {
-    position: 70 , 
-    label: 'AnchorDay'
-  } ]
-  @UI.lineItem: [ {
-    position: 70 , 
-    label: 'AnchorDay'
-  } ]
-  @UI.selectionField: [ {
-    position: 70 
-  } ]
-  AnchorDay;
-  
   @EndUserText.label: 'PrerequisiteModuleUUID'
   @UI.identification: [ {
     position: 80 , 
