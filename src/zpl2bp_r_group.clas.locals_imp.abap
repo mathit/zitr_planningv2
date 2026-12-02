@@ -77,7 +77,7 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
         APPEND VALUE #( %tky = ls_group-%tky
                         %msg = new_message_with_text(
                                  severity = if_abap_behv_message=>severity-error
-                                 text     = |Vul eerst het sjabloon en de startdatum van groep { ls_group-GroupNumber } in.| ) )
+                                 text     = |Vul eerst sjabloon en startdatum in.| ) )
           TO reported-traineegroup.
         CONTINUE.
       ENDIF.
@@ -94,7 +94,7 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
         APPEND VALUE #( %tky = ls_group-%tky
                         %msg = new_message_with_text(
                                  severity = if_abap_behv_message=>severity-error
-                                 text     = |Het sjabloon van groep { ls_group-GroupNumber } heeft geen modules.| ) )
+                                 text     = |Het sjabloon heeft geen modules.| ) )
           TO reported-traineegroup.
         CONTINUE.
       ENDIF.
