@@ -8,7 +8,8 @@
 @UI.presentationVariant: [ { sortOrder: [ { by: 'Sequence', direction: #ASC } ] } ]
 annotate view ZPL2C_GROUPBLOCK with
 {
-  @UI.facet: [ { id: 'GeneralInfo', purpose: #STANDARD, type: #IDENTIFICATION_REFERENCE, label: 'Algemeen', position: 10 } ]
+  @UI.facet: [ { id: 'GeneralInfo', purpose: #STANDARD, type: #IDENTIFICATION_REFERENCE, label: 'Algemeen', position: 10 },
+               { id: 'Lessons', purpose: #STANDARD, type: #LINEITEM_REFERENCE, label: 'Lessen', position: 20, targetElement: '_GroupItem' } ]
   @UI.hidden: true
   UUID;
 
@@ -48,6 +49,11 @@ annotate view ZPL2C_GROUPBLOCK with
   @EndUserText.label: 'Hoofddocent'
   @UI.identification: [ { position: 70, label: 'Hoofddocent' } ]
   LeadTeacherUUID;
+
+  @EndUserText.label: 'Gekoppelde groep'
+  @UI.identification: [ { position: 75, label: 'Gekoppelde groep' } ]
+  @UI.lineItem: [ { position: 75, label: 'Gekoppelde groep' } ]
+  LinkedGroupUUID;
 
   @EndUserText.label: 'Handmatig aangepast'
   @UI.identification: [ { position: 80, label: 'Handmatig aangepast' } ]

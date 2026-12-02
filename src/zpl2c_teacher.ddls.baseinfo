@@ -4,7 +4,9 @@
       "ZPL2R_TEACHER"
     ],
     "ASSOCIATED": [
-      "ZPL2R_TEACHER"
+      "ZPL2C_TEACHERLEAVE",
+      "ZPL2R_TEACHER",
+      "ZPL2R_TEACHERLEAVE"
     ]
   }
 }

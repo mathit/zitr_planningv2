@@ -17,4 +17,17 @@ use etag
   use action Resume;
   use action Prepare;
 
+  use association _Leave { create; with draft; }
+
+}
+
+define behavior for ZPL2C_TEACHERLEAVE alias TeacherLeave
+extensible
+use etag
+{
+  use update;
+  use delete;
+
+  use association _Teacher { with draft; }
+
 }

@@ -15,8 +15,10 @@ annotate view ZPL2C_GROUP with
 
   @UI.selectionField: [ { position: 10 } ]
   @EndUserText.label: 'Groepsnummer'
-  @UI.identification: [ { position: 20, label: 'Groepsnummer' } ]
-  @UI.lineItem: [ { position: 20, label: 'Groepsnummer' } ]
+  @UI.identification: [ { position: 20, label: 'Groepsnummer' },
+                         { type: #FOR_ACTION, dataAction: 'generatePlanning', label: 'Planning genereren' } ]
+  @UI.lineItem: [ { position: 20, label: 'Groepsnummer' },
+                  { type: #FOR_ACTION, dataAction: 'generatePlanning', label: 'Planning genereren' } ]
   GroupNumber;
 
   @EndUserText.label: 'Sjabloon'
@@ -27,10 +29,6 @@ annotate view ZPL2C_GROUP with
   @UI.identification: [ { position: 40, label: 'Startdatum' } ]
   @UI.lineItem: [ { position: 40, label: 'Startdatum' } ]
   StartDate;
-
-  @EndUserText.label: 'Starttijd lessen'
-  @UI.identification: [ { position: 50, label: 'Starttijd lessen' } ]
-  LessonStartTime;
 
   @EndUserText.label: 'Coach SAP'
   @UI.identification: [ { position: 60, label: 'Coach SAP' } ]

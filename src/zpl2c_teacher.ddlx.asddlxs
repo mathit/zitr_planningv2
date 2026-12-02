@@ -27,6 +27,13 @@ annotate view ZPL2C_TEACHER with
     purpose: #STANDARD, 
     position: 20 , 
     type: #IDENTIFICATION_REFERENCE
+  }, {
+    label: 'Verlof',
+    id: 'Leave',
+    purpose: #STANDARD,
+    position: 30 ,
+    type: #LINEITEM_REFERENCE,
+    targetElement: '_Leave'
   } ]
   @UI.identification: [ {
     position: 20 , 
@@ -111,6 +118,31 @@ annotate view ZPL2C_TEACHER with
   } ]
   IsActive;
   
+  @EndUserText.label: 'Max. lesuren per week'
+  @UI.identification: [ { position: 72, label: 'Max. lesuren per week' } ]
+  @UI.lineItem: [ { position: 72, label: 'Max. lesuren per week' } ]
+  MaxHoursPerWeek;
+
+  @EndUserText.label: 'Werkt op maandag'
+  @UI.identification: [ { position: 73, label: 'Werkt op maandag' } ]
+  WorksMonday;
+
+  @EndUserText.label: 'Werkt op dinsdag'
+  @UI.identification: [ { position: 74, label: 'Werkt op dinsdag' } ]
+  WorksTuesday;
+
+  @EndUserText.label: 'Werkt op woensdag'
+  @UI.identification: [ { position: 75, label: 'Werkt op woensdag' } ]
+  WorksWednesday;
+
+  @EndUserText.label: 'Werkt op donderdag'
+  @UI.identification: [ { position: 76, label: 'Werkt op donderdag' } ]
+  WorksThursday;
+
+  @EndUserText.label: 'Werkt op vrijdag'
+  @UI.identification: [ { position: 77, label: 'Werkt op vrijdag' } ]
+  WorksFriday;
+
   @UI.identification: [ {
     position: 80 
   } ]

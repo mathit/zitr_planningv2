@@ -29,6 +29,9 @@ CLASS zpl2cl_template_import DEFINITION
         anchor_day       TYPE string,
         prerequisite_key TYPE string,
         is_swappable     TYPE string,
+        plan_mode        TYPE string,
+        max_per_week     TYPE string,
+        max_weeks_apart  TYPE string,
       END OF ty_module,
       tt_module TYPE STANDARD TABLE OF ty_module WITH EMPTY KEY,
 
@@ -142,7 +145,7 @@ CLASS zpl2cl_template_import IMPLEMENTATION.
         DATA(lo_document) = xco_cp_xlsx=>document->for_file_content( iv_content )->read_access( ).
 
         read_sheet( io_document = lo_document iv_sheet = `Template` iv_last_col = `D` ir_data = REF #( lt_template ) ).
-        read_sheet( io_document = lo_document iv_sheet = `Module`   iv_last_col = `I` ir_data = REF #( lt_module ) ).
+        read_sheet( io_document = lo_document iv_sheet = `Module`   iv_last_col = `L` ir_data = REF #( lt_module ) ).
         read_sheet( io_document = lo_document iv_sheet = `Item`     iv_last_col = `J` ir_data = REF #( lt_item ) ).
         read_sheet( io_document = lo_document iv_sheet = `Teacher`  iv_last_col = `F` ir_data = REF #( lt_teacher ) ).
         read_sheet( io_document = lo_document iv_sheet = `Room`     iv_last_col = `D` ir_data = REF #( lt_room ) ).
@@ -307,8 +310,10 @@ CLASS zpl2cl_template_import IMPLEMENTATION.
                       Sequence     = to_int( ls_module-sequence )
                       Track        = ls_module-track
                       DurationDays = to_int( ls_module-duration_days )
-                      AnchorDay    = to_int( ls_module-anchor_day )
-                      IsSwappable  = to_bool( ls_module-is_swappable ) ) TO <ls_module_cba>-%target.
+                      IsSwappable  = to_bool( ls_module-is_swappable )
+                      PlanMode     = to_upper( condense( ls_module-plan_mode ) )
+                      MaxPerWeek   = to_int( ls_module-max_per_week )
+                      MaxWeeksApart = to_int( ls_module-max_weeks_apart ) ) TO <ls_module_cba>-%target.
     ENDLOOP.
 
     " Onderdelen en ondersteunende docenten
@@ -351,7 +356,7 @@ CLASS zpl2cl_template_import IMPLEMENTATION.
       ENTITY Template
         CREATE FIELDS ( TemplateName Description IsActive ) WITH lt_template
         CREATE BY \_TemplateModule
-          FIELDS ( ModuleName Sequence Track DurationDays AnchorDay IsSwappable ) WITH lt_module
+          FIELDS ( ModuleName Sequence Track DurationDays IsSwappable PlanMode MaxPerWeek MaxWeeksApart ) WITH lt_module
       ENTITY TemplateModule
         CREATE BY \_TemplateItem
           FIELDS ( Title DayOffset TimeFrom TimeTo ItemType Location LeadTeacherUUID RoomType ) WITH lt_item

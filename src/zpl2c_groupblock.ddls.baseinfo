@@ -5,8 +5,10 @@
     ],
     "ASSOCIATED": [
       "ZPL2C_GROUP",
+      "ZPL2C_GROUPITEM",
       "ZPL2R_GROUP",
-      "ZPL2R_GROUPBLOCK"
+      "ZPL2R_GROUPBLOCK",
+      "ZPL2R_GROUPITEM"
     ],
     "BASE": [
       "ZPL2R_GROUPBLOCK"

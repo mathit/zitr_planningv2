@@ -76,9 +76,11 @@ authorization dependent by _Template
     Sequence = sequence;
     Track = track;
     DurationDays = duration_days;
-    AnchorDay = anchor_day;
     PrerequisiteModuleUUID = prerequisite_module_uuid;
     IsSwappable = is_swappable;
+    PlanMode = plan_mode;
+    MaxPerWeek = max_per_week;
+    MaxWeeksApart = max_weeks_apart;
   }
 
   association _Template { with draft; }

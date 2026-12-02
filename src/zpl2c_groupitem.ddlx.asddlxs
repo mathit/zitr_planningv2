@@ -1,0 +1,70 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Les',
+  typeNamePlural: 'Lessen',
+  title: { type: #STANDARD, value: 'Title' },
+  description: { type: #STANDARD, value: 'ItemType' }
+}
+@UI.presentationVariant: [ { sortOrder: [ { by: 'LessonDate', direction: #ASC }, { by: 'TimeFrom', direction: #ASC } ] } ]
+annotate view ZPL2C_GROUPITEM with
+{
+  @UI.facet: [ { id: 'GeneralInfo', purpose: #STANDARD, type: #IDENTIFICATION_REFERENCE, label: 'Algemeen', position: 10 } ]
+  @UI.hidden: true
+  UUID;
+
+  @UI.hidden: true
+  ParentUUID;
+
+  @UI.hidden: true
+  RootUUID;
+
+  @EndUserText.label: 'Sjabloononderdeel'
+  @UI.identification: [ { position: 10, label: 'Sjabloononderdeel' } ]
+  TemplateItemUUID;
+
+  @EndUserText.label: 'Titel'
+  @UI.identification: [ { position: 20, label: 'Titel' } ]
+  @UI.lineItem: [ { position: 20, label: 'Titel' } ]
+  Title;
+
+  @EndUserText.label: 'Type'
+  @UI.identification: [ { position: 30, label: 'Type' } ]
+  @UI.lineItem: [ { position: 30, label: 'Type' } ]
+  ItemType;
+
+  @EndUserText.label: 'Datum'
+  @UI.identification: [ { position: 40, label: 'Datum' } ]
+  @UI.lineItem: [ { position: 10, label: 'Datum' } ]
+  LessonDate;
+
+  @EndUserText.label: 'Van'
+  @UI.identification: [ { position: 50, label: 'Van' } ]
+  @UI.lineItem: [ { position: 12, label: 'Van' } ]
+  TimeFrom;
+
+  @EndUserText.label: 'Tot'
+  @UI.identification: [ { position: 60, label: 'Tot' } ]
+  @UI.lineItem: [ { position: 14, label: 'Tot' } ]
+  TimeTo;
+
+  @EndUserText.label: 'Docent'
+  @UI.identification: [ { position: 70, label: 'Docent' } ]
+  @UI.lineItem: [ { position: 40, label: 'Docent' } ]
+  TeacherUUID;
+
+  @EndUserText.label: 'Lokaal'
+  @UI.identification: [ { position: 80, label: 'Lokaal' } ]
+  @UI.lineItem: [ { position: 50, label: 'Lokaal' } ]
+  RoomUUID;
+
+  @EndUserText.label: 'Handmatig aangepast'
+  @UI.identification: [ { position: 90, label: 'Handmatig aangepast' } ]
+  @UI.lineItem: [ { position: 60, label: 'Handmatig aangepast' } ]
+  IsManual;
+
+  @EndUserText.label: 'Vastgezet'
+  @UI.identification: [ { position: 100, label: 'Vastgezet' } ]
+  @UI.lineItem: [ { position: 70, label: 'Vastgezet' } ]
+  IsFixed;
+
+}

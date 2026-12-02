@@ -14,9 +14,11 @@ define view entity ZPL2C_TMPLTMDLE
   Sequence,
   Track,
   DurationDays,
-  AnchorDay,
   PrerequisiteModuleUUID,
   IsSwappable,
+  PlanMode,
+  MaxPerWeek,
+  MaxWeeksApart,
   _TemplateItem : redirected to composition child ZPL2C_TMPLTITEM,
   _Template : redirected to parent ZPL2C_TEMPLATE000,
   _BaseEntity

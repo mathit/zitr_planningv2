@@ -12,9 +12,11 @@ define view entity ZPL2R_TMPLTMDLE
   sequence as Sequence,
   track as Track,
   duration_days as DurationDays,
-  anchor_day as AnchorDay,
   prerequisite_module_uuid as PrerequisiteModuleUUID,
   is_swappable as IsSwappable,
+  plan_mode as PlanMode,
+  max_per_week as MaxPerWeek,
+  max_weeks_apart as MaxWeeksApart,
   _TemplateItem,
   _Template
 }
