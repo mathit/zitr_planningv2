@@ -45,6 +45,24 @@ Een groep is een concrete lichting trainees die een traject volgt op basis van e
 Groepsnummer en startdatum zijn verplicht. Groepblokken worden binnen de groep aangemaakt
 (compositie) en vallen onder dezelfde draft, lock en autorisatie als de groep.
 
+#### Planning genereren
+
+De actie **Planning genereren** op de groep (`generatePlanning`) maakt uit het sjabloon de
+groepblokken en de lessen aan:
+
+- Er wordt alleen op werkdagen gepland (ma t/m vr); feestdagen uit `ZPL2HOLIDAY` worden overgeslagen
+  (klasse `ZPL2CL_PLANNING_CALENDAR`).
+- Modules worden op volgorde gepland. Modules in dezelfde track volgen elkaar op, verschillende tracks
+  lopen parallel. Een module zonder track geldt voor de hele groep en start pas als alle tracks klaar zijn.
+  Een voorgaande module wordt altijd eerst afgerond.
+- Heeft de planner de volgorde van een bestaand blok aangepast, dan wordt die volgorde aangehouden.
+- Lesdatum = startdatum blok + dag-offset van het onderdeel (in werkdagen; het sjabloon mag bij 0 of 1 beginnen).
+- Lestijden komen uit het sjabloon. Op dag 1 van de groep begint niets voor 10:00; zonder tijd in het sjabloon
+  geldt 9:30 (dag 1: 10:00).
+- Opnieuw genereren werkt bestaande gegenereerde lessen bij en laat het lokaal staan. Blokken met
+  *handmatig* behouden hun datum en duur; lessen met *handmatig* of *vastgezet* worden niet aangeraakt.
+- Docent = hoofddocent van het onderdeel. Lokalen worden niet automatisch toegewezen.
+
 Alle entiteiten ondersteunen aanmaken, wijzigen en verwijderen, met **draft-afhandeling**
 (tussentijds opslaan), optimistic locking via ETags en automatische administratieve velden
 (aangemaakt/gewijzigd door en op).

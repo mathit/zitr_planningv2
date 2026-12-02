@@ -15,8 +15,10 @@ annotate view ZPL2C_GROUP with
 
   @UI.selectionField: [ { position: 10 } ]
   @EndUserText.label: 'Groepsnummer'
-  @UI.identification: [ { position: 20, label: 'Groepsnummer' } ]
-  @UI.lineItem: [ { position: 20, label: 'Groepsnummer' } ]
+  @UI.identification: [ { position: 20, label: 'Groepsnummer' },
+                         { type: #FOR_ACTION, dataAction: 'generatePlanning', label: 'Planning genereren' } ]
+  @UI.lineItem: [ { position: 20, label: 'Groepsnummer' },
+                  { type: #FOR_ACTION, dataAction: 'generatePlanning', label: 'Planning genereren' } ]
   GroupNumber;
 
   @EndUserText.label: 'Sjabloon'

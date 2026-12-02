@@ -35,6 +35,8 @@ authorization master( global )
   draft action Resume;
   draft determine action Prepare;
 
+  action generatePlanning result [1] $self;
+
   mapping for ZPL2GROUP corresponding extensible
   {
     UUID = uuid;
@@ -54,6 +56,11 @@ authorization master( global )
   }
 
   association _GroupBlock { create; with draft; }
+
+  side effects
+  {
+    action generatePlanning affects entity _GroupBlock;
+  }
 
 }
 
@@ -113,6 +120,8 @@ authorization dependent by _Group
 
   update;
   delete;
+
+  determination setRootUUID on modify { create; }
 
   mapping for ZPL2GROUPITEM corresponding extensible
   {
