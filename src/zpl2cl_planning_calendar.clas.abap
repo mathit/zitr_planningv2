@@ -47,8 +47,9 @@ ENDCLASS.
 CLASS zpl2cl_planning_calendar IMPLEMENTATION.
 
   METHOD create_from_db.
-    SELECT holiday_date FROM zpl2holiday INTO TABLE @DATA(lt_dates).
+    DATA lt_dates TYPE STANDARD TABLE OF d WITH EMPTY KEY.
     DATA lt_holidays TYPE tt_dates.
+    SELECT holiday_date FROM zpl2holiday INTO TABLE @lt_dates.
     LOOP AT lt_dates INTO DATA(lv_date).
       INSERT lv_date INTO TABLE lt_holidays.
     ENDLOOP.
@@ -86,9 +87,11 @@ CLASS zpl2cl_planning_calendar IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD add_workdays.
+    DATA lv_next TYPE d.
     rv_date = next_workday( iv_date ).
     DO iv_days TIMES.
-      rv_date = next_workday( rv_date + 1 ).
+      lv_next = rv_date + 1.
+      rv_date = next_workday( lv_next ).
     ENDDO.
   ENDMETHOD.
 
