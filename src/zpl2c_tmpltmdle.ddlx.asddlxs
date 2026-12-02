@@ -131,6 +131,21 @@ annotate view ZPL2C_TMPLTMDLE with
     position: 90 
   } ]
   IsSwappable;
+
+  @EndUserText.label: 'Planwijze'
+  @UI.identification: [ { position: 100, label: 'Planwijze (leeg = opeenvolgend, V = vaste dag, O = opvulling)' } ]
+  @UI.lineItem: [ { position: 100, label: 'Planwijze' } ]
+  PlanMode;
+
+  @EndUserText.label: 'Max. per week'
+  @UI.identification: [ { position: 110, label: 'Max. per week (opvulling)' } ]
+  @UI.lineItem: [ { position: 110, label: 'Max. per week' } ]
+  MaxPerWeek;
+
+  @EndUserText.label: 'Max. weken tussen sessies'
+  @UI.identification: [ { position: 120, label: 'Max. weken tussen sessies (opvulling)' } ]
+  @UI.lineItem: [ { position: 120, label: 'Max. weken ertussen' } ]
+  MaxWeeksApart;
   
   @EndUserText.label: '_BaseEntity'
   @UI.identification: [ {

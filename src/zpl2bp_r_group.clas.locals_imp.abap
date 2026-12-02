@@ -1,32 +1,5 @@
 CLASS lhc_zpl2r_group DEFINITION INHERITING FROM cl_abap_behavior_handler.
   PRIVATE SECTION.
-    CONSTANTS:
-      gc_time_first_day TYPE t VALUE '100000',
-      gc_time_other_day TYPE t VALUE '093000'.
-
-    TYPES:
-      BEGIN OF ty_module,
-        uuid                     TYPE sysuuid_x16,
-        module_name              TYPE c LENGTH 60,
-        sequence                 TYPE i,
-        track                    TYPE c LENGTH 10,
-        duration_days            TYPE i,
-        prerequisite_module_uuid TYPE sysuuid_x16,
-      END OF ty_module,
-      tt_module TYPE STANDARD TABLE OF ty_module WITH EMPTY KEY,
-
-      BEGIN OF ty_track_end,
-        track    TYPE c LENGTH 10,
-        next_day TYPE d,
-      END OF ty_track_end,
-      tt_track_end TYPE HASHED TABLE OF ty_track_end WITH UNIQUE KEY track,
-
-      BEGIN OF ty_module_end,
-        module_uuid TYPE sysuuid_x16,
-        next_day    TYPE d,
-      END OF ty_module_end,
-      tt_module_end TYPE HASHED TABLE OF ty_module_end WITH UNIQUE KEY module_uuid.
-
     METHODS get_global_authorizations FOR GLOBAL AUTHORIZATION
       IMPORTING REQUEST requested_authorizations FOR TraineeGroup
       RESULT result.
@@ -43,6 +16,8 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD generateplanning.
+    " De datums rekent ZPL2CL_PLANNING_ENGINE uit; hier worden alleen
+    " blokken en lessen aangemaakt, bijgewerkt of verwijderd.
     DATA lt_block_create TYPE TABLE FOR CREATE zpl2r_group\_GroupBlock.
     DATA lt_block_update TYPE TABLE FOR UPDATE zpl2r_group\\GroupBlock.
     DATA lt_item_create  TYPE TABLE FOR CREATE zpl2r_group\\GroupBlock\_GroupItem.
@@ -50,6 +25,7 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
     DATA lt_item_delete  TYPE TABLE FOR DELETE zpl2r_group\\GroupItem.
 
     DATA(lo_calendar) = zpl2cl_planning_calendar=>create_from_db( ).
+    DATA(lo_engine) = NEW zpl2cl_planning_engine( lo_calendar ).
 
     READ ENTITIES OF zpl2r_group IN LOCAL MODE
       ENTITY TraineeGroup
@@ -82,9 +58,10 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
-      " ---- Sjabloon lezen (alleen actieve gegevens) ----
-      DATA lt_modules TYPE tt_module.
-      SELECT uuid, module_name, sequence, track, duration_days, prerequisite_module_uuid
+      " ---- Sjabloon lezen ----
+      DATA lt_modules TYPE zpl2cl_planning_engine=>tt_module.
+      SELECT uuid, module_name, sequence, track, duration_days, prerequisite_module_uuid,
+             plan_mode, max_per_week, max_weeks_apart
         FROM zpl2tmpltmdle000
         WHERE parent_uuid = @ls_group-TemplateUUID
         INTO CORRESPONDING FIELDS OF TABLE @lt_modules.
@@ -99,83 +76,92 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
+      DATA lt_template_items TYPE zpl2cl_planning_engine=>tt_template_item.
       SELECT uuid, parent_uuid, title, day_offset, time_from, time_to, item_type, lead_teacher_uuid
         FROM zpl2tmpltitem000
         WHERE root_uuid = @ls_group-TemplateUUID
-        INTO TABLE @DATA(lt_template_items).
+        INTO CORRESPONDING FIELDS OF TABLE @lt_template_items.
 
-      " Dag-offset: begint het sjabloon bij 0 of bij 1?
-      DATA(lv_offset_base) = 1.
-      LOOP AT lt_template_items TRANSPORTING NO FIELDS WHERE day_offset <= 0.
-        lv_offset_base = 0.
-        EXIT.
+      " ---- Bestaande blokken en lessen van deze groep ----
+      DATA lt_group_blocks LIKE lt_all_blocks.
+      lt_group_blocks = VALUE #( FOR ls_b IN lt_all_blocks
+                                 WHERE ( ParentUUID = ls_group-UUID AND %is_draft = ls_group-%is_draft ) ( ls_b ) ).
+      DATA lt_group_items LIKE lt_all_items.
+      CLEAR lt_group_items.
+      LOOP AT lt_all_items INTO DATA(ls_any_item) WHERE %is_draft = ls_group-%is_draft.
+        IF line_exists( lt_group_blocks[ UUID = ls_any_item-ParentUUID ] ).
+          APPEND ls_any_item TO lt_group_items.
+        ENDIF.
       ENDLOOP.
 
-      " Bestaande blokken en lessen van deze groep
-      DATA lt_group_blocks LIKE lt_all_blocks.
-      lt_group_blocks = VALUE #( FOR ls_b IN lt_all_blocks WHERE ( ParentUUID = ls_group-UUID AND %is_draft = ls_group-%is_draft ) ( ls_b ) ).
-
-      " Volgorde: een bestaand blok houdt de volgorde die de planner heeft gekozen
+      " Handmatige blokken, aangepaste volgorde en lessen die blijven staan
+      DATA lt_manual TYPE zpl2cl_planning_engine=>tt_manual_block.
+      DATA lt_kept TYPE zpl2cl_planning_engine=>tt_kept_item.
+      CLEAR: lt_manual, lt_kept.
       LOOP AT lt_modules ASSIGNING FIELD-SYMBOL(<ls_module>).
         READ TABLE lt_group_blocks INTO DATA(ls_existing) WITH KEY TemplateModuleUUID = <ls_module>-uuid.
-        IF sy-subrc = 0 AND ls_existing-Sequence IS NOT INITIAL.
+        IF sy-subrc <> 0.
+          CONTINUE.
+        ENDIF.
+        IF ls_existing-Sequence IS NOT INITIAL.
           <ls_module>-sequence = ls_existing-Sequence.
         ENDIF.
+        IF ls_existing-IsManual = abap_true.
+          INSERT VALUE #( module_uuid   = <ls_module>-uuid
+                          start_date    = ls_existing-StartDate
+                          duration_days = ls_existing-DurationDays ) INTO TABLE lt_manual.
+        ENDIF.
       ENDLOOP.
-      SORT lt_modules BY sequence.
 
-      " ---- Blokken plannen ----
-      DATA lt_track_end  TYPE tt_track_end.
-      DATA lt_module_end TYPE tt_module_end.
-      CLEAR: lt_track_end, lt_module_end.
-      DATA(lv_group_start) = lo_calendar->next_workday( ls_group-StartDate ).
-      DATA(lv_all_next) = lv_group_start.     " eerste vrije dag voor de hele groep
-
-      LOOP AT lt_modules INTO DATA(ls_module).
-        DATA(lv_duration) = COND i( WHEN ls_module-duration_days > 0 THEN ls_module-duration_days ELSE 1 ).
-
-        " Vroegste start: na de vorige module in dezelfde track (zonder track: na alle tracks)
-        DATA(lv_start) = lv_group_start.
-        IF ls_module-track IS INITIAL.
-          lv_start = lv_all_next.
-        ELSE.
-          READ TABLE lt_track_end INTO DATA(ls_track_end) WITH TABLE KEY track = ls_module-track.
-          IF sy-subrc = 0.
-            lv_start = ls_track_end-next_day.
-          ELSE.
-            READ TABLE lt_track_end INTO ls_track_end WITH TABLE KEY track = space.
-            IF sy-subrc = 0.
-              lv_start = ls_track_end-next_day.
-            ENDIF.
+      LOOP AT lt_group_items INTO DATA(ls_gi).
+        DATA(lv_keep) = xsdbool( ls_gi-IsManual = abap_true OR ls_gi-IsFixed = abap_true ).
+        " Lessen in een handmatig blok met vaste dag of opvulling blijven ook staan
+        READ TABLE lt_group_blocks INTO DATA(ls_gi_block) WITH KEY UUID = ls_gi-ParentUUID.
+        IF sy-subrc = 0 AND line_exists( lt_manual[ module_uuid = ls_gi_block-TemplateModuleUUID ] ).
+          READ TABLE lt_modules INTO DATA(ls_gi_module) WITH KEY uuid = ls_gi_block-TemplateModuleUUID.
+          IF sy-subrc = 0 AND zpl2cl_planning_engine=>get_mode( ls_gi_module ) <> zpl2cl_planning_engine=>gc_mode-sequential.
+            lv_keep = abap_true.
           ENDIF.
         ENDIF.
-        IF ls_module-prerequisite_module_uuid IS NOT INITIAL.
-          READ TABLE lt_module_end INTO DATA(ls_prereq_end) WITH TABLE KEY module_uuid = ls_module-prerequisite_module_uuid.
-          IF sy-subrc = 0 AND ls_prereq_end-next_day > lv_start.
-            lv_start = ls_prereq_end-next_day.
-          ENDIF.
+        IF lv_keep = abap_true.
+          lv_kept_items += 1.
+          APPEND VALUE #( template_item_uuid = ls_gi-TemplateItemUUID
+                          lesson_date        = ls_gi-LessonDate
+                          time_from          = ls_gi-TimeFrom
+                          time_to            = ls_gi-TimeTo ) TO lt_kept.
         ENDIF.
-        lv_start = lo_calendar->next_workday( lv_start ).
+      ENDLOOP.
 
-        " Bestaand blok? Een handmatig blok houdt zijn eigen datum en duur.
-        DATA(lv_block_cid) = ||.
+      " ---- Planning uitrekenen ----
+      lo_engine->plan( EXPORTING iv_start_date    = ls_group-StartDate
+                                 it_modules       = lt_modules
+                                 it_items         = lt_template_items
+                                 it_manual_blocks = lt_manual
+                                 it_kept_items    = lt_kept
+                       IMPORTING et_blocks        = DATA(lt_block_plan)
+                                 et_items         = DATA(lt_item_plan)
+                                 ev_unplaced      = DATA(lv_unplaced) ).
+
+      " ---- Blokken aanmaken of bijwerken ----
+      LOOP AT lt_block_plan INTO DATA(ls_bp).
+        READ TABLE lt_modules INTO DATA(ls_module) WITH KEY uuid = ls_bp-module_uuid.
         DATA ls_block LIKE LINE OF lt_group_blocks.
         CLEAR ls_block.
-        READ TABLE lt_group_blocks INTO ls_block WITH KEY TemplateModuleUUID = ls_module-uuid.
+        READ TABLE lt_group_blocks INTO ls_block WITH KEY TemplateModuleUUID = ls_bp-module_uuid.
         DATA(lv_block_exists) = xsdbool( sy-subrc = 0 ).
+        DATA(lv_block_cid) = ||.
 
-        IF lv_block_exists = abap_true AND ls_block-IsManual = abap_true AND ls_block-StartDate IS NOT INITIAL.
-          lv_start = ls_block-StartDate.
-          lv_duration = COND i( WHEN ls_block-DurationDays > 0 THEN ls_block-DurationDays ELSE lv_duration ).
-        ELSEIF lv_block_exists = abap_true.
-          APPEND VALUE #( %tky         = ls_block-%tky
-                          StartDate    = lv_start
-                          DurationDays = lv_duration
-                          Sequence     = ls_module-sequence
-                          %control     = VALUE #( StartDate    = if_abap_behv=>mk-on
-                                                  DurationDays = if_abap_behv=>mk-on
-                                                  Sequence     = if_abap_behv=>mk-on ) )
-            TO lt_block_update.
+        IF lv_block_exists = abap_true.
+          IF ls_block-IsManual = abap_false.
+            APPEND VALUE #( %tky         = ls_block-%tky
+                            StartDate    = ls_bp-start_date
+                            DurationDays = ls_bp-duration_days
+                            Sequence     = ls_bp-sequence
+                            %control     = VALUE #( StartDate    = if_abap_behv=>mk-on
+                                                    DurationDays = if_abap_behv=>mk-on
+                                                    Sequence     = if_abap_behv=>mk-on ) )
+              TO lt_block_update.
+          ENDIF.
         ELSE.
           lv_block_cid = |B{ lines( lt_block_create ) + 1 }|.
           APPEND VALUE #( %tky    = ls_group-%tky
@@ -184,9 +170,9 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
                                                TemplateModuleUUID = ls_module-uuid
                                                BlockName          = ls_module-module_name
                                                Track              = ls_module-track
-                                               Sequence           = ls_module-sequence
-                                               StartDate          = lv_start
-                                               DurationDays       = lv_duration
+                                               Sequence           = ls_bp-sequence
+                                               StartDate          = ls_bp-start_date
+                                               DurationDays       = ls_bp-duration_days
                                                %control = VALUE #( TemplateModuleUUID = if_abap_behv=>mk-on
                                                                    BlockName          = if_abap_behv=>mk-on
                                                                    Track              = if_abap_behv=>mk-on
@@ -197,78 +183,31 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
           lv_created_blocks += 1.
         ENDIF.
 
-        " Einde van het blok bijhouden voor de volgende modules
-        DATA(lv_next) = lo_calendar->add_workdays( iv_date = lv_start iv_days = lv_duration ).
-        INSERT VALUE #( module_uuid = ls_module-uuid next_day = lv_next ) INTO TABLE lt_module_end.
-        IF ls_module-track IS INITIAL.
-          " Gezamenlijke module: alle tracks gaan daarna verder
-          LOOP AT lt_track_end ASSIGNING FIELD-SYMBOL(<ls_track>).
-            IF <ls_track>-next_day < lv_next.
-              <ls_track>-next_day = lv_next.
-            ENDIF.
-          ENDLOOP.
-        ENDIF.
-        READ TABLE lt_track_end ASSIGNING <ls_track> WITH TABLE KEY track = ls_module-track.
-        IF sy-subrc = 0.
-          IF <ls_track>-next_day < lv_next.
-            <ls_track>-next_day = lv_next.
-          ENDIF.
-        ELSE.
-          INSERT VALUE #( track = ls_module-track next_day = lv_next ) INTO TABLE lt_track_end.
-        ENDIF.
-        IF lv_next > lv_all_next.
-          lv_all_next = lv_next.
-        ENDIF.
-
         " ---- Lessen van dit blok ----
         DATA lt_block_items LIKE lt_all_items.
         CLEAR lt_block_items.
         IF lv_block_exists = abap_true.
-          lt_block_items = VALUE #( FOR ls_i IN lt_all_items WHERE ( ParentUUID = ls_block-UUID AND %is_draft = ls_block-%is_draft ) ( ls_i ) ).
+          lt_block_items = VALUE #( FOR ls_bi IN lt_group_items WHERE ( ParentUUID = ls_block-UUID ) ( ls_bi ) ).
         ENDIF.
 
-        LOOP AT lt_template_items INTO DATA(ls_titem) WHERE parent_uuid = ls_module-uuid.
-          DATA(lv_offset) = ls_titem-day_offset - lv_offset_base.
-          IF lv_offset < 0.
-            lv_offset = 0.
-          ENDIF.
-          DATA(lv_date) = lo_calendar->add_workdays( iv_date = lv_start iv_days = lv_offset ).
-
-          " Lestijden: dag 1 van de groep start om 10:00, andere dagen om 9:30
-          DATA(lv_time_from) = ls_titem-time_from.
-          DATA(lv_time_to) = ls_titem-time_to.
-          IF lv_date = lv_group_start.
-            IF lv_time_from IS INITIAL OR lv_time_from < gc_time_first_day.
-              lv_time_from = gc_time_first_day.
-            ENDIF.
-          ELSEIF lv_time_from IS INITIAL.
-            lv_time_from = gc_time_other_day.
-          ENDIF.
-          IF lv_time_to IS NOT INITIAL AND lv_time_to <= lv_time_from.
-            CLEAR lv_time_to.
-          ENDIF.
-
-          READ TABLE lt_block_items INTO DATA(ls_item) WITH KEY TemplateItemUUID = ls_titem-uuid.
+        LOOP AT lt_item_plan INTO DATA(ls_ip) WHERE module_uuid = ls_bp-module_uuid.
+          READ TABLE lt_block_items INTO DATA(ls_item) WITH KEY TemplateItemUUID = ls_ip-template_item_uuid.
           IF sy-subrc = 0.
-            IF ls_item-IsManual = abap_true OR ls_item-IsFixed = abap_true.
-              lv_kept_items += 1.
-            ELSE.
-              APPEND VALUE #( %tky        = ls_item-%tky
-                              Title       = ls_titem-title
-                              ItemType    = ls_titem-item_type
-                              LessonDate  = lv_date
-                              TimeFrom    = lv_time_from
-                              TimeTo      = lv_time_to
-                              TeacherUUID = ls_titem-lead_teacher_uuid
-                              %control    = VALUE #( Title       = if_abap_behv=>mk-on
-                                                     ItemType    = if_abap_behv=>mk-on
-                                                     LessonDate  = if_abap_behv=>mk-on
-                                                     TimeFrom    = if_abap_behv=>mk-on
-                                                     TimeTo      = if_abap_behv=>mk-on
-                                                     TeacherUUID = if_abap_behv=>mk-on ) )
-                TO lt_item_update.
-              lv_updated_items += 1.
-            ENDIF.
+            APPEND VALUE #( %tky        = ls_item-%tky
+                            Title       = ls_ip-title
+                            ItemType    = ls_ip-item_type
+                            LessonDate  = ls_ip-lesson_date
+                            TimeFrom    = ls_ip-time_from
+                            TimeTo      = ls_ip-time_to
+                            TeacherUUID = ls_ip-teacher_uuid
+                            %control    = VALUE #( Title       = if_abap_behv=>mk-on
+                                                   ItemType    = if_abap_behv=>mk-on
+                                                   LessonDate  = if_abap_behv=>mk-on
+                                                   TimeFrom    = if_abap_behv=>mk-on
+                                                   TimeTo      = if_abap_behv=>mk-on
+                                                   TeacherUUID = if_abap_behv=>mk-on ) )
+              TO lt_item_update.
+            lv_updated_items += 1.
           ELSE.
             DATA ls_item_cba LIKE LINE OF lt_item_create.
             CLEAR ls_item_cba.
@@ -281,13 +220,13 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
             ls_item_cba-%target = VALUE #( ( %cid             = |I{ lines( lt_item_create ) + 1 }|
                                              %is_draft        = ls_group-%is_draft
                                              RootUUID         = ls_group-UUID
-                                             TemplateItemUUID = ls_titem-uuid
-                                             Title            = ls_titem-title
-                                             ItemType         = ls_titem-item_type
-                                             LessonDate       = lv_date
-                                             TimeFrom         = lv_time_from
-                                             TimeTo           = lv_time_to
-                                             TeacherUUID      = ls_titem-lead_teacher_uuid
+                                             TemplateItemUUID = ls_ip-template_item_uuid
+                                             Title            = ls_ip-title
+                                             ItemType         = ls_ip-item_type
+                                             LessonDate       = ls_ip-lesson_date
+                                             TimeFrom         = ls_ip-time_from
+                                             TimeTo           = ls_ip-time_to
+                                             TeacherUUID      = ls_ip-teacher_uuid
                                              %control = VALUE #( RootUUID         = if_abap_behv=>mk-on
                                                                  TemplateItemUUID = if_abap_behv=>mk-on
                                                                  Title            = if_abap_behv=>mk-on
@@ -300,14 +239,18 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
             lv_created_items += 1.
           ENDIF.
         ENDLOOP.
+      ENDLOOP.
 
-        " Gegenereerde lessen waarvan het onderdeel uit het sjabloon is verdwenen
-        LOOP AT lt_block_items INTO ls_item
-             WHERE TemplateItemUUID IS NOT INITIAL AND IsManual = abap_false AND IsFixed = abap_false.
-          IF NOT line_exists( lt_template_items[ uuid = ls_item-TemplateItemUUID ] ).
-            APPEND VALUE #( %tky = ls_item-%tky ) TO lt_item_delete.
-          ENDIF.
-        ENDLOOP.
+      " Gegenereerde lessen die niet meer in de planning voorkomen (onderdeel verwijderd uit het sjabloon)
+      LOOP AT lt_group_items INTO ls_gi WHERE TemplateItemUUID IS NOT INITIAL.
+        IF line_exists( lt_kept[ template_item_uuid = ls_gi-TemplateItemUUID ] )
+           OR line_exists( lt_item_plan[ template_item_uuid = ls_gi-TemplateItemUUID ] ).
+          CONTINUE.
+        ENDIF.
+        IF ls_gi-IsManual = abap_true OR ls_gi-IsFixed = abap_true.
+          CONTINUE.
+        ENDIF.
+        APPEND VALUE #( %tky = ls_gi-%tky ) TO lt_item_delete.
       ENDLOOP.
 
       " Meldingen kort houden: een tekstmelding toont maximaal 50 tekens
@@ -326,6 +269,13 @@ CLASS lhc_zpl2r_group IMPLEMENTATION.
                                severity = if_abap_behv_message=>severity-success
                                text     = |Ongemoeid (handmatig/vast): { lv_kept_items } lessen| ) )
         TO reported-traineegroup.
+      IF lv_unplaced > 0.
+        APPEND VALUE #( %tky = ls_group-%tky
+                        %msg = new_message_with_text(
+                                 severity = if_abap_behv_message=>severity-warning
+                                 text     = |{ lv_unplaced } opvullessen zonder vrije halve dag| ) )
+          TO reported-traineegroup.
+      ENDIF.
     ENDLOOP.
 
     MODIFY ENTITIES OF zpl2r_group IN LOCAL MODE

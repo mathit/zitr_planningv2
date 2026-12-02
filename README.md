@@ -52,9 +52,14 @@ groepblokken en de lessen aan:
 
 - Er wordt alleen op werkdagen gepland (ma t/m vr); feestdagen uit `ZPL2HOLIDAY` worden overgeslagen
   (klasse `ZPL2CL_PLANNING_CALENDAR`).
-- Modules worden op volgorde gepland. Modules in dezelfde track volgen elkaar op, verschillende tracks
-  lopen parallel. Een module zonder track geldt voor de hele groep en start pas als alle tracks klaar zijn.
-  Een voorgaande module wordt altijd eerst afgerond.
+- Per sjabloonmodule bepaalt de **planwijze** hoe de module gepland wordt (klasse `ZPL2CL_PLANNING_ENGINE`):
+  - *leeg of S, opeenvolgend*: modules in dezelfde track volgen elkaar op, verschillende tracks lopen parallel;
+    een module zonder track geldt voor de hele groep. Een voorgaande module wordt altijd eerst afgerond.
+  - *leeg met duur 0, of V, vaste dag*: de dag-offset van de onderdelen telt vanaf dag 1 van de groep.
+  - *O, opvulling*: een onderdeel komt op de eerste lesdag waarop de andere lessen maar één dagdeel vullen
+    (ochtend tot 12:30, middag vanaf 13:00), zodat trainees niet voor één dagdeel naar kantoor komen.
+    De dag-offset geldt als vroegste dag. Met *max. per week* en *max. weken tussen sessies* stuur je
+    bijvoorbeeld Soft Skills (1 per week, hooguit 2 weken ertussen). Lukt het niet, dan volgt een waarschuwing.
 - Heeft de planner de volgorde van een bestaand blok aangepast, dan wordt die volgorde aangehouden.
 - Lesdatum = startdatum blok + dag-offset van het onderdeel (in werkdagen; het sjabloon mag bij 0 of 1 beginnen).
 - Lestijden komen uit het sjabloon. Op dag 1 van de groep begint niets voor 10:00; zonder tijd in het sjabloon
