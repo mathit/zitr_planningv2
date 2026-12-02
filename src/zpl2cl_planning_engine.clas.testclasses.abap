@@ -17,6 +17,7 @@ CLASS ltcl_engine DEFINITION FINAL FOR TESTING
     METHODS filler_skips_busy_morning FOR TESTING.
     METHODS filler_max_per_week FOR TESTING.
     METHODS filler_max_weeks_apart FOR TESTING.
+    METHODS untimed_item_not_counted FOR TESTING.
     METHODS first_day_starts_at_ten FOR TESTING.
 
     METHODS sap_module
@@ -149,6 +150,31 @@ CLASS ltcl_engine IMPLEMENTATION.
     " eerste vrije week na de eerste sessie
     cl_abap_unit_assert=>assert_equals( act = date_of( it_items = lt_plan iv_uuid = 'C0000000000000000000000000000002' )
                                         exp = CONV d( '20270111' ) ).
+  ENDMETHOD.
+
+  METHOD untimed_item_not_counted.
+    DATA lt_modules TYPE zpl2cl_planning_engine=>tt_module.
+    DATA lt_items TYPE zpl2cl_planning_engine=>tt_template_item.
+    lt_modules = VALUE #( ( uuid = gc_sap module_name = 'SAP' sequence = 10 track = 'SAP' duration_days = 10 )
+                          ( uuid = gc_fill module_name = 'Soft skills' sequence = 910 track = 'FIXED'
+                            duration_days = 0 plan_mode = 'O' max_per_week = 1 ) ).
+    DO 10 TIMES.
+      APPEND item( iv_uuid = CONV #( |B00000000000000000000000000000{ sy-index WIDTH = 2 ALIGN = RIGHT PAD = '0' }| )
+                   iv_parent = gc_sap iv_offset = sy-index iv_from = '093000' iv_to = '123000' ) TO lt_items.
+    ENDDO.
+    APPEND item( iv_uuid = 'C0000000000000000000000000000001' iv_parent = gc_fill iv_offset = 1
+                 iv_from = '130000' iv_to = '160000' ) TO lt_items.
+    " individueel gesprek zonder tijd in week 2
+    APPEND item( iv_uuid = 'C0000000000000000000000000000009' iv_parent = gc_fill iv_offset = 6
+                 iv_from = '000000' iv_to = '000000' ) TO lt_items.
+    APPEND item( iv_uuid = 'C0000000000000000000000000000002' iv_parent = gc_fill iv_offset = 6
+                 iv_from = '130000' iv_to = '160000' ) TO lt_items.
+    mo_cut->plan( EXPORTING iv_start_date = gc_start it_modules = lt_modules it_items = lt_items
+                  IMPORTING et_items = DATA(lt_plan) ev_unplaced = DATA(lv_unplaced) ).
+    " het gesprek zonder tijd telt niet mee voor het maximum per week
+    cl_abap_unit_assert=>assert_equals( act = date_of( it_items = lt_plan iv_uuid = 'C0000000000000000000000000000002' )
+                                        exp = CONV d( '20270111' ) ).
+    cl_abap_unit_assert=>assert_equals( act = lv_unplaced exp = 0 ).
   ENDMETHOD.
 
   METHOD first_day_starts_at_ten.

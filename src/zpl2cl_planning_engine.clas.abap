@@ -340,7 +340,22 @@ CLASS zpl2cl_planning_engine IMPLEMENTATION.
     ENDLOOP.
 
     " ---- 3. Opvulling in vrije dagdelen ----
-    LOOP AT lt_modules INTO ls_module.
+    " Modules met een regel per week of tussen sessies eerst, zodat zij als eerste een plek krijgen
+    DATA(lt_fillers) = lt_modules.
+    DATA lv_has_rule TYPE i.
+    SORT lt_fillers BY sequence.
+    DATA lt_fillers_sorted LIKE lt_fillers.
+    DO 2 TIMES.
+      lv_has_rule = sy-index.
+      LOOP AT lt_fillers INTO ls_module.
+        IF ( lv_has_rule = 1 AND ( ls_module-max_per_week > 0 OR ls_module-max_weeks_apart > 0 ) )
+        OR ( lv_has_rule = 2 AND ls_module-max_per_week <= 0 AND ls_module-max_weeks_apart <= 0 ).
+          APPEND ls_module TO lt_fillers_sorted.
+        ENDIF.
+      ENDLOOP.
+    ENDDO.
+
+    LOOP AT lt_fillers_sorted INTO ls_module.
       IF get_mode( ls_module ) <> gc_mode-filler.
         CONTINUE.
       ENDIF.
@@ -357,6 +372,7 @@ CLASS zpl2cl_planning_engine IMPLEMENTATION.
 
       CLEAR lt_module_items.
       DATA(lv_previous) = mv_group_start.
+      DATA(lv_has_previous) = abap_false.
       LOOP AT lt_filler_items INTO ls_item.
         IF line_exists( it_kept_items[ template_item_uuid = ls_item-uuid ] ).
           CONTINUE.
@@ -368,7 +384,7 @@ CLASS zpl2cl_planning_engine IMPLEMENTATION.
         " Niet meer dan x weken na de vorige sessie: dan eerder beginnen dan het sjabloon zegt
         DATA lv_latest TYPE d.
         CLEAR lv_latest.
-        IF ls_module-max_weeks_apart > 0 AND lt_module_items IS NOT INITIAL.
+        IF ls_module-max_weeks_apart > 0 AND lv_has_previous = abap_true.
           DATA(lv_last_week) = week_index( lv_previous ) + ls_module-max_weeks_apart.
           lv_latest = week_end( lv_last_week ).
           IF lv_earliest > lv_latest.
@@ -383,15 +399,21 @@ CLASS zpl2cl_planning_engine IMPLEMENTATION.
         DATA lv_found TYPE d.
         CLEAR lv_found.
         " Ronde 1: kantoordag binnen het venster, ronde 2: elke vrije plek binnen het venster,
-        " ronde 3: elke vrije plek daarna (wordt gemeld als niet goed ingepland)
-        DO 3 TIMES.
+        " ronde 3: elke vrije plek binnen het traject, ook als de weekregel dan niet klopt,
+        " ronde 4: elke vrije plek daarna (ronde 3 en 4 worden gemeld als niet goed ingepland)
+        " Zonder tijd (zelfstudie, individueel) telt een onderdeel niet mee voor de regels
+        DATA(lv_timed) = xsdbool( lv_need_morning = abap_true OR lv_need_afternoon = abap_true ).
+        IF lv_timed = abap_false.
+          CLEAR lv_latest.
+        ENDIF.
+        DO 4 TIMES.
           DATA(lv_pass) = sy-index.
           DATA lv_limit TYPE d.
           lv_limit = lv_last_day.
-          IF lv_latest IS NOT INITIAL AND lv_latest < lv_limit.
+          IF lv_latest IS NOT INITIAL AND lv_latest < lv_limit AND lv_pass < 3.
             lv_limit = lv_latest.
           ENDIF.
-          IF lv_pass = 3.
+          IF lv_pass = 4.
             lv_limit = lv_last_day + 120.
           ENDIF.
           lv_date = mo_calendar->next_workday( lv_earliest ).
@@ -407,10 +429,10 @@ CLASS zpl2cl_planning_engine IMPLEMENTATION.
                                        OR ( lv_need_morning = abap_false AND lv_need_afternoon = abap_false )
                                        OR ls_day-morning = abap_true OR ls_day-afternoon = abap_true ).
             DATA(lv_week_ok) = abap_true.
-            IF ls_module-max_per_week > 0.
+            IF ls_module-max_per_week > 0 AND lv_timed = abap_true AND lv_pass <> 3.
               DATA(lv_week) = week_index( lv_date ).
               DATA(lv_in_week) = 0.
-              LOOP AT lt_module_items INTO ls_planned.
+              LOOP AT lt_module_items INTO ls_planned WHERE time_from IS NOT INITIAL.
                 IF week_index( ls_planned-lesson_date ) = lv_week.
                   lv_in_week += 1.
                 ENDIF.
@@ -431,7 +453,7 @@ CLASS zpl2cl_planning_engine IMPLEMENTATION.
           ENDIF.
         ENDDO.
 
-        IF lv_found IS INITIAL OR lv_pass = 3.
+        IF lv_found IS INITIAL OR lv_pass >= 3.
           ev_unplaced += 1.
         ENDIF.
         IF lv_found IS INITIAL.
@@ -441,7 +463,10 @@ CLASS zpl2cl_planning_engine IMPLEMENTATION.
         mark_busy( iv_date = lv_found iv_time_from = ls_item-time_from iv_time_to = ls_item-time_to ).
         add_item( EXPORTING is_item = ls_item iv_date = lv_found iv_from = ls_item-time_from iv_to = ls_item-time_to
                   CHANGING  ct_items = lt_module_items ).
-        lv_previous = lv_found.
+        IF lv_timed = abap_true.
+          lv_previous = lv_found.
+          lv_has_previous = abap_true.
+        ENDIF.
       ENDLOOP.
 
       APPEND block_from_items( is_module = ls_module it_items = lt_module_items ) TO et_blocks.

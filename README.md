@@ -59,7 +59,10 @@ groepblokken en de lessen aan:
   - *O, opvulling*: een onderdeel komt op de eerste lesdag waarop de andere lessen maar één dagdeel vullen
     (ochtend tot 12:30, middag vanaf 13:00), zodat trainees niet voor één dagdeel naar kantoor komen.
     De dag-offset geldt als vroegste dag. Met *max. per week* en *max. weken tussen sessies* stuur je
-    bijvoorbeeld Soft Skills (1 per week, hooguit 2 weken ertussen). Lukt het niet, dan volgt een waarschuwing.
+    bijvoorbeeld Soft Skills (1 per week, hooguit 2 weken ertussen). Modules met zo'n regel worden als eerste
+    ingepland; onderdelen zonder tijd (zoals individuele gesprekken) tellen niet mee voor die regels.
+    Past een onderdeel niet binnen de regels, dan komt het binnen het traject op de eerste vrije plek
+    (desnoods een tweede sessie in een week) en volgt een waarschuwing.
 - Heeft de planner de volgorde van een bestaand blok aangepast, dan wordt die volgorde aangehouden.
 - Lesdatum = startdatum blok + dag-offset van het onderdeel (in werkdagen; het sjabloon mag bij 0 of 1 beginnen).
 - Lestijden komen uit het sjabloon. Op dag 1 van de groep begint niets voor 10:00; zonder tijd in het sjabloon
